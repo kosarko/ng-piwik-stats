@@ -14,14 +14,34 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.chart-container {
-  height: 24rem;
-  width: 100%;
-}
-
 .help-text {
   text-align: center;
   color: #6b7280;
   margin-top: 1rem;
   font-size: 0.875rem;
+}
+
+.chart-container {
+  position: relative;
+  height: 24rem;
+  width: 100%;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .tooltip {
+    pointer-events: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    z-index: 100;
+  }
+
+  .grid line {
+    stroke: #ddd;
+  }
+
+  text {
+    font-size: 12px;
+  }
 }
