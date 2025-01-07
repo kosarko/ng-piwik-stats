@@ -1,0 +1,21 @@
+<!-- usage-stats.component.html -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">{{ getTitle() }}</h2>
+    <button *ngIf="selectedYear || selectedMonth"
+            class="btn btn-outline-primary"
+            (click)="onBack()">
+      <i class="fas fa-arrow-left"></i>
+      Back to {{ selectedMonth ? 'Months' : 'Years' }}
+    </button>
+  </div>
+  <div class="card-content">
+    <div class="chart-container">
+      <!-- Chart will be rendered here by D3.js -->
+      <div #chartContainer></div>
+    </div>
+    <div *ngIf="!selectedMonth" class="help-text">
+      Click on any data point to drill down {{ selectedYear ? 'to daily view' : 'to monthly view' }}
+    </div>
+  </div>
+</div>
