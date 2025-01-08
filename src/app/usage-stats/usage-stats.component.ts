@@ -2,12 +2,7 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import {CommonModule} from '@angular/common';
 import * as d3 from 'd3';  // You'll likely want to use D3.js for Angular
-
-interface ChartData {
-  period: string;
-  views: number;
-  downloads: number;
-}
+import { UsageStatsService, ChartData } from '../usage-stats.service';
 
 @Component({
   imports: [CommonModule],
@@ -17,86 +12,57 @@ interface ChartData {
 })
 export class UsageStatsComponent implements OnInit {
   @ViewChild('chartContainer', {static: true}) chartContainer!: ElementRef;
-  selectedYear: string | null = null;
-  selectedMonth: string | null = null;
+  selectedYear: string | undefined = undefined;
+  selectedMonth: string | undefined = undefined;
   
-  yearlyData: ChartData[] = [
-    { period: "2018", views: 2057, downloads: 1907 },
-    { period: "2019", views: 1083, downloads: 792 },
-    // ... rest of the data
-  ];
+  currentData: ChartData[] = [];
 
-  currentData: ChartData[] = this.yearlyData;
+  loading = false;
 
-  constructor() {}
+  error: string | null = null;
+
+  constructor(private usageStatsService: UsageStatsService) {}
 
   ngOnInit() {
-    this.drawChart();
+    this.fetchData();
   }
 
-  private generateRandomDistribution(total: number, count: number): number[] {
-    const numbers = Array.from({ length: count }, () => Math.random());
-    const sum = numbers.reduce((a, b) => a + b, 0);
-    return numbers.map(n => Math.round((n / sum) * total));
-  }
+  private fetchData(year?: string, month?: string) {
+    this.loading = true;
+    this.error = null;
 
-  private generateMonthlyData(yearTotal: ChartData): ChartData[] {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    
-    const views = this.generateRandomDistribution(yearTotal.views, 12);
-    const downloads = this.generateRandomDistribution(yearTotal.downloads, 12);
-
-    return months.map((month, index) => ({
-      period: month,
-      views: views[index],
-      downloads: downloads[index]
-    }));
-  }
-
-  private generateDailyData(monthTotal: ChartData): ChartData[] {
-    const daysInMonth = 31;
-    const views = this.generateRandomDistribution(monthTotal.views, daysInMonth);
-    const downloads = this.generateRandomDistribution(monthTotal.downloads, daysInMonth);
-
-    return Array.from({ length: daysInMonth }, (_, i) => ({
-      period: (i + 1).toString(),
-      views: views[i],
-      downloads: downloads[i]
-    }));
+    this.usageStatsService.getStats(year, month).subscribe({
+      next: (data) => {
+        this.currentData = data;
+        this.drawChart();
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Error fetching data:', err);
+        this.error = 'Failed to load data. Please try again later.';
+        this.loading = false;
+      }
+    });
   }
 
   onDataPointClick(event: any): void {
     if (!this.selectedYear) {
       this.selectedYear = event.period;
-      const yearData = this.yearlyData.find(d => d.period === this.selectedYear);
-      if (yearData) {
-        this.currentData = this.generateMonthlyData(yearData);
-      }
+      this.fetchData(this.selectedYear);
     } else if (!this.selectedMonth) {
       this.selectedMonth = event.period;
-      const monthData = this.currentData.find(d => d.period === this.selectedMonth);
-      if (monthData) {
-        this.currentData = this.generateDailyData(monthData);
-      }
+      this.fetchData(this.selectedYear, this.selectedMonth);
     }
-    this.drawChart();
   }
 
   onBack(): void {
     if (this.selectedMonth) {
-      this.selectedMonth = null;
-      const yearData = this.yearlyData.find(d => d.period === this.selectedYear);
-      if (yearData) {
-        this.currentData = this.generateMonthlyData(yearData);
-      }
+      this.selectedMonth = undefined;
+      this.fetchData(this.selectedYear);
     } else if (this.selectedYear) {
-      this.selectedYear = null;
-      this.currentData = this.yearlyData;
+      this.selectedYear = undefined;
+      this.fetchData();
     }
-    this.drawChart();
   }
 
   getTitle(): string {
